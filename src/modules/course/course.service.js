@@ -283,7 +283,6 @@ const sanitizeCourse = (course) => ({
   durationInWeeks: course.durationInWeeks,
   lessonsCount: course.lessonsCount,
   chaptersCount: course.chaptersCount ?? 0,
-  studentCount: course.studentCount,
   rating: course.rating,
   reviewsCount: course.reviewsCount,
   certificateEnabled: course.certificateEnabled,
@@ -301,6 +300,7 @@ const sanitizeCourse = (course) => ({
 
 const sanitizeAdminCourse = (course) => ({
   ...sanitizeCourse(course),
+  studentCount: course.studentCount,
   isDeleted: course.isDeleted,
   deletedAt: course.deletedAt,
 });

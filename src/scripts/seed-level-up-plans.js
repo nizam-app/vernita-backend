@@ -8,7 +8,11 @@ import { Plan } from "../modules/plan/plan.model.js";
 
 dotenv.config();
 
-const MONGO_URI = process.env.MONGO_URI || process.env.DATABASE_URL;
+const MONGO_URI =
+  process.env.MONGODB_URL ||
+  process.env.MONGODB_URI ||
+  process.env.MONGO_URI ||
+  process.env.DATABASE_URL;
 
 const LEVEL_UP_PLANS = [
   {
@@ -20,7 +24,7 @@ const LEVEL_UP_PLANS = [
     features: [
       "Access to 1 Course",
       "Access to 1 Webinar",
-      "Self-guided; no private meetings",
+      "Self-guided program",
     ],
     entitlements: {
       maxCourses: 1,
@@ -77,7 +81,7 @@ const LEVEL_UP_PLANS = [
 
 const seed = async () => {
   if (!MONGO_URI) {
-    console.error("MONGO_URI or DATABASE_URL is required.");
+    console.error("Set MONGODB_URL in backend-vernita/.env (or MONGO_URI / DATABASE_URL).");
     process.exit(1);
   }
 
