@@ -14,7 +14,7 @@ export const getLegalConfig = () => {
   return {
     companyName,
     supportEmail,
-    lastUpdated: "2026-09-30",
+    lastUpdated: "2026-12-25",
     publicApiBase,
   };
 };

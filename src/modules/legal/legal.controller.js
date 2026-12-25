@@ -4,6 +4,7 @@ import { getLegalConfig } from "./legal.config.js";
 import {
   getAccountDeletionSections,
   getPrivacyPolicySections,
+  getRefundPolicySections,
   getSupportSections,
   getTermsSections,
   getProgramTermsSections,
@@ -31,6 +32,10 @@ const pageHandlers = {
     const { title, sectionsHtml } = getAccountDeletionSections();
     return renderLegalPage({ title, bodyHtml: sectionsHtml });
   },
+  refund: () => {
+    const { title, lastUpdated, sectionsHtml } = getRefundPolicySections();
+    return renderLegalPage({ title, lastUpdated, bodyHtml: sectionsHtml });
+  },
 };
 
 export const sendPrivacyPage = catchAsync(async (req, res) => {
@@ -49,6 +54,10 @@ export const sendAccountDeletionPage = catchAsync(async (req, res) => {
   res.type("html").send(pageHandlers.accountDeletion());
 });
 
+export const sendRefundPage = catchAsync(async (req, res) => {
+  res.type("html").send(pageHandlers.refund());
+});
+
 export const getLegalIndex = catchAsync(async (req, res) => {
   const base = `${req.protocol}://${req.get("host")}`;
   const config = getLegalConfig();
@@ -62,12 +71,11 @@ export const getLegalIndex = catchAsync(async (req, res) => {
       lastUpdated: config.lastUpdated,
       pages: {
         privacyPolicy: `${base}/privacy-policy`,
+        terms: `${base}/terms`,
         termsAndConditions: `${base}/terms-and-conditions`,
+        refundPolicy: `${base}/refund-policy`,
         support: `${base}/support`,
         accountDeletion: `${base}/account-deletion`,
-      },
-      api: {
-        deleteAccount: "DELETE /api/v1/users/me",
       },
     },
   });
@@ -81,6 +89,7 @@ export const getLegalDocument = (type) =>
       "program-terms": getProgramTermsSections,
       support: getSupportSections,
       "account-deletion": getAccountDeletionSections,
+      refund: getRefundPolicySections,
     };
     const loader = map[type];
     if (!loader) {

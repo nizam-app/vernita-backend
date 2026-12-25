@@ -4,6 +4,7 @@ const nav = `
 <nav class="legal-nav">
   <a href="/privacy-policy">Privacy</a>
   <a href="/terms-and-conditions">Terms</a>
+  <a href="/refund-policy">Refund Policy</a>
   <a href="/support">Support</a>
   <a href="/account-deletion">Account deletion</a>
 </nav>`;

@@ -1,6 +1,9 @@
 /**
  * Seed buyer Level Up plans (idempotent by plan name).
  * Run: node src/scripts/seed-level-up-plans.js
+ *
+ * Starter/Essentials is Free Forever ($0). Momentum and Achievement stay paid.
+ * Existing live names are preserved so current subscribers are not orphaned.
  */
 import mongoose from "mongoose";
 import dotenv from "dotenv";
@@ -14,17 +17,22 @@ const MONGO_URI =
   process.env.MONGO_URI ||
   process.env.DATABASE_URL;
 
+const STARTER_NAME_PATTERN = /essential|starter/i;
+
 const LEVEL_UP_PLANS = [
   {
     name: "Level Up Essentials",
-    description: "Get clarity and create your initial action plan.",
-    price: 49,
-    billingCycle: "one_time",
+    match: STARTER_NAME_PATTERN,
+    description:
+      "Start free forever with one career-focused course and one live webinar — no payment, trial, or expiry.",
+    price: 0,
+    billingCycle: "free",
     sortOrder: 1,
     features: [
       "Access to 1 Course",
       "Access to 1 Webinar",
       "Self-guided program",
+      "Free forever",
     ],
     entitlements: {
       maxCourses: 1,
@@ -37,6 +45,7 @@ const LEVEL_UP_PLANS = [
   },
   {
     name: "Level Up Momentum",
+    match: /momentum/i,
     description: "Receive ongoing coaching, mentorship, and monthly accountability.",
     price: 79,
     billingCycle: "monthly",
@@ -58,6 +67,7 @@ const LEVEL_UP_PLANS = [
   },
   {
     name: "Level Up Achievement",
+    match: /achievement/i,
     description:
       "Commit to year-round development with long-term strategy, consistent support, and measurable progress.",
     price: 999,
@@ -79,6 +89,15 @@ const LEVEL_UP_PLANS = [
   },
 ];
 
+const findExistingPlan = async (plan) => {
+  const byExactName = await Plan.findOne({ name: plan.name, isDeleted: false });
+  if (byExactName) return byExactName;
+  return Plan.findOne({
+    isDeleted: false,
+    name: { $regex: plan.match },
+  });
+};
+
 const seed = async () => {
   if (!MONGO_URI) {
     console.error("Set MONGODB_URL in backend-vernita/.env (or MONGO_URI / DATABASE_URL).");
@@ -87,25 +106,47 @@ const seed = async () => {
 
   await mongoose.connect(MONGO_URI);
 
-  await Plan.updateMany(
+  const keptIds = [];
+
+  for (const plan of LEVEL_UP_PLANS) {
+    const existing = await findExistingPlan(plan);
+    const payload = {
+      description: plan.description,
+      price: plan.price,
+      billingCycle: plan.billingCycle,
+      sortOrder: plan.sortOrder,
+      features: plan.features,
+      entitlements: plan.entitlements,
+      recommended: Boolean(plan.recommended),
+      isActive: true,
+      currency: "USD",
+    };
+
+    if (existing) {
+      Object.assign(existing, payload);
+      await existing.save();
+      keptIds.push(existing._id);
+      console.log(
+        `Updated plan: ${existing.name} → $${plan.price} ${plan.billingCycle}`
+      );
+    } else {
+      const created = await Plan.create({
+        name: plan.name,
+        ...payload,
+      });
+      keptIds.push(created._id);
+      console.log(`Created plan: ${created.name}`);
+    }
+  }
+
+  const deactivated = await Plan.updateMany(
     {
       isDeleted: false,
-      name: { $nin: LEVEL_UP_PLANS.map((p) => p.name) },
+      _id: { $nin: keptIds },
     },
     { $set: { isActive: false, recommended: false } }
   );
-
-  for (const plan of LEVEL_UP_PLANS) {
-    const existing = await Plan.findOne({ name: plan.name, isDeleted: false });
-    if (existing) {
-      Object.assign(existing, { ...plan, isActive: true, currency: "USD" });
-      await existing.save();
-      console.log(`Updated plan: ${plan.name}`);
-    } else {
-      await Plan.create({ ...plan, isActive: true, currency: "USD" });
-      console.log(`Created plan: ${plan.name}`);
-    }
-  }
+  console.log(`Deactivated obsolete plans: ${deactivated.modifiedCount}`);
 
   await mongoose.disconnect();
   console.log("Level Up plans seed complete.");

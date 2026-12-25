@@ -20,7 +20,7 @@ const MONGO_URI =
 
 const COURSE_PRICE_UPDATES = [
   { pattern: /executive presence/i, price: 9.99, featured: true },
-  { pattern: /ai prompting/i, price: 9.99 },
+  { pattern: /ai prompting/i, price: 9.99, featured: true },
 ];
 
 const PERSONAL_BRANDING_WEBINAR = {
@@ -38,11 +38,13 @@ const PERSONAL_BRANDING_WEBINAR = {
   isPublished: true,
   maxSeats: 100,
   speaker: {
-    name: "Ambitions Coaching",
+    name: "Vernita Thornton",
     title: "Career Coach",
     bio: "",
   },
 };
+
+const KEEP_WEBINAR_TITLE = PERSONAL_BRANDING_WEBINAR.title;
 
 async function updateCoursePrices() {
   for (const rule of COURSE_PRICE_UPDATES) {
@@ -52,31 +54,59 @@ async function updateCoursePrices() {
     });
     for (const course of courses) {
       course.price = rule.price;
-      course.currency = course.currency || "USD";
+      course.currency = "USD";
       course.accessType = "paid";
       if (rule.featured) course.isFeatured = true;
       await course.save();
-      console.log(`Course price updated: ${course.title} → $${rule.price}`);
+      console.log(`Course price updated: ${course.title} → $${rule.price} USD`);
     }
     if (courses.length === 0) {
       console.warn(`No course matched ${rule.pattern}`);
     }
   }
+
+  const otherPaid = await Course.find({
+    isDeleted: false,
+    accessType: "paid",
+    currency: { $ne: "USD" },
+  });
+  for (const course of otherPaid) {
+    course.currency = "USD";
+    await course.save();
+    console.log(`Course currency set to USD: ${course.title}`);
+  }
 }
 
-async function unpublishTestWebinars() {
-  const tests = await Webinar.find({
+async function unpublishLeftoverWebinars() {
+  const leftovers = await Webinar.find({
     isDeleted: false,
     isPublished: true,
-    $or: [{ title: { $regex: /test/i } }, { title: { $regex: /^demo\b/i } }],
+    title: { $ne: KEEP_WEBINAR_TITLE },
+    $or: [
+      { title: { $regex: /test/i } },
+      { title: { $regex: /^demo\b/i } },
+      { title: { $regex: /self care/i } },
+      { title: { $regex: /intro to personal branding/i } },
+      { "speaker.name": { $regex: /nadim|nadia/i } },
+      { price: 100 },
+      {
+        scheduledAt: {
+          $gte: new Date("2026-05-01T00:00:00.000Z"),
+          $lt: new Date("2026-06-01T00:00:00.000Z"),
+        },
+      },
+    ],
   });
-  for (const webinar of tests) {
+
+  for (const webinar of leftovers) {
     webinar.isPublished = false;
     webinar.status = "draft";
     await webinar.save();
-    console.log(`Unpublished test webinar: ${webinar.title}`);
+    console.log(`Unpublished leftover webinar: ${webinar.title}`);
   }
-  if (tests.length === 0) console.log("No published test webinars matched /test|demo/i.");
+  if (leftovers.length === 0) {
+    console.log("No leftover published webinars matched cleanup rules.");
+  }
 }
 
 async function ensurePersonalBrandingWebinar() {
@@ -101,16 +131,19 @@ async function ensurePersonalBrandingWebinar() {
 async function stripEssentialsNoMeetingCopy() {
   const plans = await Plan.find({
     isDeleted: false,
-    name: { $regex: /essential/i },
+    name: { $regex: /essential|starter/i },
   });
   for (const plan of plans) {
     const before = plan.features?.length ?? 0;
     plan.features = (plan.features || []).filter(
       (line) => !/no private meeting/i.test(String(line))
     );
+    plan.currency = "USD";
     if (plan.features.length !== before) {
       await plan.save();
       console.log(`Plan features cleaned: ${plan.name}`);
+    } else {
+      await plan.save();
     }
   }
 }
@@ -122,7 +155,7 @@ async function main() {
   }
   await mongoose.connect(MONGO_URI);
   await updateCoursePrices();
-  await unpublishTestWebinars();
+  await unpublishLeftoverWebinars();
   await ensurePersonalBrandingWebinar();
   await stripEssentialsNoMeetingCopy();
   await mongoose.disconnect();

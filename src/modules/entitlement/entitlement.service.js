@@ -119,7 +119,7 @@ export const onSubscriptionActivated = async ({
   const userId = user._id;
   const planId = plan._id;
 
-  if (billingCycle === "one_time") {
+  if (billingCycle === "one_time" || billingCycle === "free") {
     await createPeriodIfMissing({
       userId,
       planId,
@@ -209,12 +209,28 @@ const getContentPeriod = async (user, plan) => {
   const ent = getPlanEntitlements(plan);
   const now = new Date();
 
-  if (billingCycle === "one_time" || ent.quotaPeriod === "lifetime") {
-    return SubscriptionBenefitPeriod.findOne({
+  if (
+    billingCycle === "one_time" ||
+    billingCycle === "free" ||
+    ent.quotaPeriod === "lifetime"
+  ) {
+    const existing = await SubscriptionBenefitPeriod.findOne({
       userId: user._id,
       planId: plan._id,
       periodType: "lifetime",
       periodKey: "lifetime",
+    });
+    if (existing) return existing;
+
+    // Free/lifetime activations created before this path still need a period.
+    return createPeriodIfMissing({
+      userId: user._id,
+      planId: plan._id,
+      periodType: "lifetime",
+      periodKey: "lifetime",
+      periodStart: user.subscription?.startedAt || now,
+      periodEnd: null,
+      sourceOrderId: user.subscription?.orderId || null,
     });
   }
 

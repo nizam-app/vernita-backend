@@ -23,7 +23,7 @@ export const getPrivacyPolicySections = () => {
       listSection("Information we collect", [
         "<strong>Account data</strong> — name, email address, profile details, and authentication credentials (passwords are stored using industry-standard hashing; we never store plain-text passwords).",
         "<strong>Subscription and billing data</strong> — plan type, billing history, and payment status. Card details are processed by Stripe; we do not store full payment card numbers on our servers.",
-        "<strong>Product usage data</strong> — course enrollments and progress, wellness tracker entries, goals, tasks, notifications, webinar registrations, and coaching-related activity within the app.",
+        "<strong>Product usage data</strong> — course enrollments and lesson completion, notifications, webinar registrations, and coaching-related activity within the app.",
         "<strong>Communications</strong> — messages you send through support forms, inquiry endpoints, or email correspondence with our team.",
         "<strong>Technical data</strong> — device type, app version, and log information used for security, troubleshooting, and service improvement (where applicable).",
       ]),
@@ -86,10 +86,12 @@ export const getTermsSections = () => {
         "We may suspend or terminate accounts that violate these Terms, applicable law, or that pose a security or abuse risk.",
       ]),
       listSection("Subscriptions, billing, and refunds", [
-        "Plans may be offered as one-time purchases, monthly subscriptions, or annual subscriptions. The billing type and price are shown at checkout.",
-        "Paid subscriptions renew automatically at the interval and price shown at checkout unless you cancel before the renewal date through your account or app store settings, as applicable.",
+        "A free Starter plan may be offered at no charge. Paid plans may be offered as monthly subscriptions or annual subscriptions. The billing type and price are shown at checkout.",
+        "Paid subscriptions renew automatically at the interval and price shown at checkout unless you cancel before the renewal date through your account settings.",
+        "You can cancel a paid subscription at any time. After cancellation, you keep access until the end of the current billing period.",
         "Fees are processed by our payment partners. You authorize us and our processors to charge applicable fees and taxes.",
-        "Except where required by law or explicitly stated at purchase, fees are non-refundable once a billing period has begun. Chargebacks or payment disputes may result in suspension of access.",
+        "We offer a 7-day money-back guarantee if you are not satisfied with your subscription. To request a refund, email us within 7 days of the original purchase. See our Refund Policy for details.",
+        "Chargebacks or payment disputes may result in suspension of access.",
         "We may change subscription pricing or features with reasonable notice where required by law; continued use after the effective date may constitute acceptance.",
       ]),
       listSection("Level Up program rules", [
@@ -104,8 +106,8 @@ export const getTermsSections = () => {
         "Course, webinar, coaching, and other materials are protected by intellectual property laws. You may not copy, redistribute, resell, publicly display, or create derivative works except as expressly permitted.",
         "You agree not to misuse the Services, including attempting to bypass security, scrape or harvest data, interfere with other users, upload malicious code, or use the Services for unlawful purposes.",
       ]),
-      section("Wellness and educational content", [
-        "Content offered through the Services—including wellness tracking, coaching, and educational materials—is provided for general information and personal development purposes only. It does not constitute medical, mental health, legal, or financial advice. Always seek advice from qualified professionals for decisions that affect your health, safety, or finances.",
+      section("Educational content", [
+        "Content offered through the Services—including courses, webinars, coaching, and educational materials—is provided for general information and personal development purposes only. It does not constitute medical, mental health, legal, or financial advice. Always seek advice from qualified professionals for decisions that affect your health, safety, or finances.",
       ]),
       section("Third-party services", [
         "The Services may integrate with or link to third-party platforms (for example, payment processors or app stores). Your use of those services is subject to their terms and privacy policies; we are not responsible for third-party services.",
@@ -164,18 +166,13 @@ export const getAccountDeletionSections = () => {
     sectionsHtml: [
       section("Overview", [
         `You may permanently delete your ${companyName} account and associated personal data at any time. Deletion is <strong>irreversible</strong>.`,
-        "After deletion, you will lose access to active subscriptions, course progress, wellness tracker history, goals, tasks, notifications, and purchase records linked to the account. Any unused paid period may be forfeited according to our Terms &amp; Conditions and applicable app store policies.",
+        "After deletion, you will lose access to active subscriptions, course enrollments, lesson completion records, notifications, and purchase records linked to the account. Any unused paid period may be forfeited according to our Terms &amp; Conditions and Refund Policy.",
       ]),
       listSection("Delete your account in the app (recommended)", [
         `Open the ${companyName} mobile app.`,
         "Go to <strong>Settings → Account → Delete account</strong>.",
         "Review the confirmation message, enter your password when prompted, and confirm deletion.",
         "Active subscriptions are canceled as part of the deletion process where supported by your platform.",
-      ]),
-      section("Delete via API (developers and integrated clients)", [
-        "Authenticated users may delete their account by sending an authorized request to:",
-        "<code>DELETE /api/v1/users/me</code> with header <code>Authorization: Bearer &lt;access_token&gt;</code> and JSON body <code>{ \"password\": \"your-account-password\" }</code>.",
-        "A successful response indicates that deletion has been initiated or completed according to our backend policy.",
       ]),
       section("If you cannot sign in", [
         `Email <a href="mailto:${supportEmail}">${supportEmail}</a> from the email address associated with your account and request manual account deletion. For your security, we may ask you to verify identity before processing the request.`,
@@ -185,6 +182,40 @@ export const getAccountDeletionSections = () => {
       ]),
       section("Questions", [
         `Contact <a href="mailto:${supportEmail}">${supportEmail}</a> if you need help with deletion or have concerns about remaining data.`,
+      ]),
+    ].join("\n"),
+  };
+};
+
+export const getRefundPolicySections = () => {
+  const { companyName, supportEmail, lastUpdated } = getLegalConfig();
+  return {
+    title: "Refund Policy",
+    lastUpdated,
+    sectionsHtml: [
+      section("Overview", [
+        `${companyName} offers a 7-day money-back guarantee if you are not satisfied with your subscription.`,
+        "This Refund Policy explains how to request a refund, what is covered, and how cancellations work.",
+      ]),
+      listSection("7-day money-back guarantee", [
+        "If you are not satisfied with your paid subscription, email us within 7 days of the original purchase and we will refund that subscription payment.",
+        "The 7-day window starts on the date of the original purchase, not on a later renewal date.",
+        "Refunds are issued to the original payment method. Processing times depend on your payment provider.",
+      ]),
+      listSection("Cancellations", [
+        "You can cancel a paid subscription at any time from your account.",
+        "After cancellation, you keep access until the end of the current billing period.",
+        "Canceling stops future renewals. A cancellation by itself is not a refund unless you also request a refund within the 7-day guarantee window.",
+      ]),
+      listSection("Courses, webinars, and coaching", [
+        "Standalone course, webinar, and coaching purchases follow the same 7-day money-back guarantee unless a different rule is shown at checkout.",
+        "The free Starter plan has no charge, so there is nothing to refund.",
+      ]),
+      section("How to request a refund", [
+        `Email <a href="mailto:${supportEmail}">${supportEmail}</a> from the email address on your account. Include your full name, the purchase date, and the plan or item purchased. We may ask you to verify account ownership before processing the request.`,
+      ]),
+      section("Related policies", [
+        `See our <a href="/terms-and-conditions">Terms &amp; Conditions</a>, <a href="/privacy-policy">Privacy Policy</a>, and <a href="/account-deletion">Account deletion</a> pages for more information.`,
       ]),
     ].join("\n"),
   };
